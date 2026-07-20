@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "serverscout"
+version = "0.1.0"
+description = "Lightweight SSH-based security scanner for Linux servers"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "paramiko",
+    "click",
+    "rich",
+]
+
+[project.scripts]
+serverscout = "serverscout.cli:scan"
+
+[tool.setuptools.packages.find]
+where = ["."]
