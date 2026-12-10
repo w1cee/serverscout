@@ -1,10 +1,11 @@
-from .connector import Connector
-from .checks.ports import Ports
-from .checks.firewall import Firewall
-from .checks.ssh_config import SSHConfig
-from .checks.persistence import Persistence
-from .reporter import Reporter
 from rich.progress import Progress, SpinnerColumn, TextColumn
+
+from .checks.firewall import Firewall
+from .checks.persistence import Persistence
+from .checks.ports import Ports
+from .checks.ssh_config import SSHConfig
+from .connector import Connector
+from .reporter import Reporter
 
 
 def scan(servers: list[dict], report: bool = True) -> dict:
@@ -40,11 +41,11 @@ def scan(servers: list[dict], report: bool = True) -> dict:
             task = progress.add_task(f"Connecting to {host}...", total=4)
 
             conn_args = {
-                "host":     host,
-                "user":     server.get("user", "root"),
+                "host": host,
+                "user": server.get("user", "root"),
                 "key_path": server.get("key"),
                 "password": server.get("password"),
-                "port":     server.get("port", 22),
+                "port": server.get("port", 22),
             }
             try:
                 with Connector(**conn_args) as conn:
@@ -65,9 +66,9 @@ def scan(servers: list[dict], report: bool = True) -> dict:
                     progress.advance(task)
 
                 results = {
-                    "ports":       ports,
-                    "firewall":    firewall,
-                    "ssh_config":  ssh,
+                    "ports": ports,
+                    "firewall": firewall,
+                    "ssh_config": ssh,
                     "persistence": persistence,
                 }
                 if report:

@@ -9,10 +9,10 @@ class SSHConfig:
         findings = []
 
         checks = {
-            "permitrootlogin":        ("prohibit-password", "warn",     "Root login allowed via password"),
-            "passwordauthentication": ("no",                "warn",     "Password authentication is enabled"),
-            "permitemptypasswords":   ("no",                "critical", "Empty passwords are permitted"),
-            "x11forwarding":          ("no",                "warn",     "X11 forwarding is enabled"),
+            "permitrootlogin": ("prohibit-password", "warn", "Root login allowed via password"),
+            "passwordauthentication": ("no", "warn", "Password authentication is enabled"),
+            "permitemptypasswords": ("no", "critical", "Empty passwords are permitted"),
+            "x11forwarding": ("no", "warn", "X11 forwarding is enabled"),
         }
 
         for key, (safe_val, severity, msg) in checks.items():

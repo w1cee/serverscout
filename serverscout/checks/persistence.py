@@ -27,7 +27,9 @@ class Persistence:
         # check for suspicious systemd user services under postgres
         pg_systemd = self.conn.run("ls /var/lib/postgresql/.config/systemd/user/ 2>/dev/null")
         if pg_systemd:
-            findings.append(("critical", f"Systemd user services found under postgres: {pg_systemd}"))
+            findings.append(
+                ("critical", f"Systemd user services found under postgres: {pg_systemd}")
+            )
         else:
             findings.append(("ok", "No systemd user services found under postgres"))
 
@@ -35,11 +37,14 @@ class Persistence:
         for user_home in ["/root", "/var/lib/postgresql"]:
             bashrc = self.conn.run(f"cat {user_home}/.bashrc 2>/dev/null")
             suspicious = [
-                line for line in bashrc.splitlines()
+                line
+                for line in bashrc.splitlines()
                 if any(x in line for x in ["curl", "wget", "bash -i", "/tmp", "nc ", "ncat"])
             ]
             if suspicious:
-                findings.append(("critical", f"Suspicious entry in {user_home}/.bashrc: {suspicious[0]}"))
+                findings.append(
+                    ("critical", f"Suspicious entry in {user_home}/.bashrc: {suspicious[0]}")
+                )
 
         # check for known malware process names
         malware_names = ["reflect_client", "reflect_restart", "kinsing", "kdevtmpfsi", "xmrig"]

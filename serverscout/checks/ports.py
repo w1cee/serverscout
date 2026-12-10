@@ -1,27 +1,27 @@
 SHOULD_NOT_BE_OPEN = {
-    5432:  "PostgreSQL",
-    3306:  "MySQL",
-    6379:  "Redis",
-    9000:  "ClickHouse native",
-    9009:  "ClickHouse HTTP",
+    5432: "PostgreSQL",
+    3306: "MySQL",
+    6379: "Redis",
+    9000: "ClickHouse native",
+    9009: "ClickHouse HTTP",
     27017: "MongoDB",
-    5984:  "CouchDB",
-    2379:  "etcd",
-    2380:  "etcd peer",
-    8500:  "Consul",
-    9200:  "Elasticsearch",
-    9300:  "Elasticsearch cluster",
-    5601:  "Kibana",
-    8888:  "Dev server",
-    9090:  "Prometheus",
-    3000:  "Grafana",
-    9100:  "Node Exporter",
-    23:    "Telnet",
-    111:   "RPC",
-    2049:  "NFS",
-    5672:  "RabbitMQ",
+    5984: "CouchDB",
+    2379: "etcd",
+    2380: "etcd peer",
+    8500: "Consul",
+    9200: "Elasticsearch",
+    9300: "Elasticsearch cluster",
+    5601: "Kibana",
+    8888: "Dev server",
+    9090: "Prometheus",
+    3000: "Grafana",
+    9100: "Node Exporter",
+    23: "Telnet",
+    111: "RPC",
+    2049: "NFS",
+    5672: "RabbitMQ",
     15672: "RabbitMQ management",
-    9092:  "Kafka",
+    9092: "Kafka",
 }
 
 
@@ -37,8 +37,8 @@ class Ports:
             if len(parts) < 5:
                 continue
             proto = parts[0]
-            addr  = parts[4]
-            port  = int(addr.rsplit(":", 1)[-1])
+            addr = parts[4]
+            port = int(addr.rsplit(":", 1)[-1])
             if "*" in addr or "0.0.0.0" in addr or ":::" in addr:
                 (tcp if "tcp" in proto else udp).append(port)
         return sorted(set(tcp)), sorted(set(udp))

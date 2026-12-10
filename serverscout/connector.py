@@ -2,7 +2,14 @@ import paramiko
 
 
 class Connector:
-    def __init__(self, host: str, user: str = "root", key_path: str = None, password: str = None, port: int = 22):
+    def __init__(
+        self,
+        host: str,
+        user: str = "root",
+        key_path: str | None = None,
+        password: str | None = None,
+        port: int = 22,
+    ):
         self.host = host
         self.user = user
         self.key_path = key_path

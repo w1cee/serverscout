@@ -1,18 +1,18 @@
+from rich import box
 from rich.console import Console
 from rich.table import Table
-from rich import box
 from rich.text import Text
 
 console = Console()
 
-ICONS  = {"ok": "✓", "warn": "⚠", "critical": "✗"}
+ICONS = {"ok": "✓", "warn": "⚠", "critical": "✗"}
 COLORS = {"ok": "green", "warn": "yellow", "critical": "red"}
 SCORES = {"ok": 0, "warn": 1, "critical": 3}
 
 SECTION_NAMES = {
-    "ports":       "Ports",
-    "firewall":    "Firewall",
-    "ssh_config":  "SSH Config",
+    "ports": "Ports",
+    "firewall": "Firewall",
+    "ssh_config": "SSH Config",
     "persistence": "Malware / Persistence",
 }
 
@@ -39,10 +39,10 @@ class Reporter:
 
             for severity, msg in findings:
                 color = COLORS[severity]
-                icon  = ICONS[severity]
+                icon = ICONS[severity]
                 table.add_row(
                     Text(icon, style=f"bold {color}"),
-                    Text(msg,  style=color if severity != "ok" else "default"),
+                    Text(msg, style=color if severity != "ok" else "default"),
                 )
                 total_score += SCORES[severity]
 
