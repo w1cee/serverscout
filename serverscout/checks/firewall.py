@@ -6,7 +6,7 @@ class Firewall:
         findings = []
 
         iptables = self.conn.run("iptables -L INPUT -n --line-numbers 2>/dev/null")
-        nft      = self.conn.run("nft list ruleset 2>/dev/null")
+        nft = self.conn.run("nft list ruleset 2>/dev/null")
 
         if not iptables and not nft:
             findings.append(("critical", "No firewall detected (neither iptables nor nftables)"))
@@ -14,7 +14,9 @@ class Firewall:
 
         if iptables:
             if "ACCEPT" in iptables and "DROP" not in iptables and "REJECT" not in iptables:
-                findings.append(("warn", "iptables accepts all traffic, no DROP/REJECT rules found"))
+                findings.append(
+                    ("warn", "iptables accepts all traffic, no DROP/REJECT rules found")
+                )
             else:
                 findings.append(("ok", "iptables is active with restrictive rules"))
 

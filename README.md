@@ -22,10 +22,12 @@ serverscout --host 1.2.3.4 --password mypass
 ```python
 from serverscout import scan
 
-results = scan([
-    {"host": "1.2.3.4", "key": "~/.ssh/id_rsa"},
-    {"host": "5.6.7.8", "password": "mypass"},
-])
+results = scan(
+    [
+        {"host": "1.2.3.4", "key": "~/.ssh/id_rsa"},
+        {"host": "5.6.7.8", "password": "mypass"},
+    ]
+)
 ```
 
 Disable Rich output and process results yourself:
@@ -38,7 +40,8 @@ for host, data in results.items():
         print(f"{host}: connection failed — {data['error']}")
         continue
     criticals = [
-        msg for section in data["results"].values()
+        msg
+        for section in data["results"].values()
         for severity, msg in section
         if severity == "critical"
     ]

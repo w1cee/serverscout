@@ -1,24 +1,26 @@
 import json
+
 import click
-from .connector import Connector
-from .checks.ports import Ports
-from .checks.firewall import Firewall
-from .checks.ssh_config import SSHConfig
-from .checks.persistence import Persistence
-from .reporter import Reporter
-from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.console import Console
+from rich.progress import Progress, SpinnerColumn, TextColumn
+
+from .checks.firewall import Firewall
+from .checks.persistence import Persistence
+from .checks.ports import Ports
+from .checks.ssh_config import SSHConfig
+from .connector import Connector
+from .reporter import Reporter
 
 console = Console()
 
 
 @click.command()
-@click.option("--host",     required=True,                 help="Server IP or hostname")
-@click.option("--user",     default="root",                help="SSH user (default: root)")
-@click.option("--key",      default=None,                  help="Path to private key")
-@click.option("--password", default=None,                  help="SSH password")
-@click.option("--port",     default=22, show_default=True, help="SSH port")
-@click.option("--json",     "as_json", is_flag=True,       help="Output results as JSON")
+@click.option("--host", required=True, help="Server IP or hostname")
+@click.option("--user", default="root", help="SSH user (default: root)")
+@click.option("--key", default=None, help="Path to private key")
+@click.option("--password", default=None, help="SSH password")
+@click.option("--port", default=22, show_default=True, help="SSH port")
+@click.option("--json", "as_json", is_flag=True, help="Output results as JSON")
 def scan(host, user, key, password, port, as_json):
     """Scan a remote server for security vulnerabilities and suspicious activity."""
     with Progress(
@@ -46,9 +48,9 @@ def scan(host, user, key, password, port, as_json):
             progress.advance(task)
 
     results = {
-        "ports":       ports,
-        "firewall":    firewall,
-        "ssh_config":  ssh,
+        "ports": ports,
+        "firewall": firewall,
+        "ssh_config": ssh,
         "persistence": persistence,
     }
 
