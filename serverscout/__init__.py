@@ -46,6 +46,7 @@ def scan(servers: list[dict], report: bool = True) -> dict:
                 "key_path": server.get("key"),
                 "password": server.get("password"),
                 "port": server.get("port", 22),
+                "accept_new": server.get("accept_new", False),
             }
             try:
                 with Connector(**conn_args) as conn:
