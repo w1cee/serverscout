@@ -30,6 +30,23 @@ SHOULD_NOT_BE_OPEN = {
 }
 
 
+WILDCARD_HOSTS = {"*", "0.0.0.0", "::"}
+
+
+def parse_listener(addr: str) -> tuple[str, int] | None:
+    """Split an ss local address into (host, port), or None if it is malformed."""
+    host, sep, port = addr.rpartition(":")
+    if not sep:
+        return None
+    try:
+        port_num = int(port)
+    except ValueError:
+        return None
+    # ss prints [::]:22 (new) or :::22 (old); strip brackets and %iface suffix
+    host = host.strip("[]").split("%", 1)[0]
+    return host, port_num
+
+
 class Ports:
     def __init__(self, conn):
         self.conn = conn
@@ -41,11 +58,12 @@ class Ports:
             parts = line.split()
             if len(parts) < 5:
                 continue
-            proto = parts[0]
-            addr = parts[4]
-            port = int(addr.rsplit(":", 1)[-1])
-            if "*" in addr or "0.0.0.0" in addr or ":::" in addr:
-                (tcp if "tcp" in proto else udp).append(port)
+            listener = parse_listener(parts[4])
+            if listener is None:
+                continue
+            host, port = listener
+            if host in WILDCARD_HOSTS:
+                (tcp if "tcp" in parts[0] else udp).append(port)
         return sorted(set(tcp)), sorted(set(udp))
 
     def check_vulnerable_ports(self):
