@@ -7,13 +7,14 @@ def scan(servers: list[dict], report: bool = True) -> dict:
 
     Args:
         servers: list of dicts with keys:
-                 host (required), user (default: root),
+                 host (required unless local), user (default: root),
                  key, password, port (default: 22),
-                 accept_new (default: False)
+                 accept_new (default: False),
+                 local (default: False) — run commands on this machine, no SSH
         report:  print Rich report to stdout (default: True)
 
     Returns:
-        dict keyed by host with status and scan results per section
+        dict keyed by host:port, or ``localhost`` for a local scan
 
     Example:
         from serverscout import scan

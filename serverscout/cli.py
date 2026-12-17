@@ -26,15 +26,20 @@ from .inventory import InventoryError, load_inventory
     is_flag=True,
     help="Trust and save unknown host keys (changed keys are still rejected)",
 )
+@click.option("--local", is_flag=True, help="Scan this machine without SSH")
 @click.option("--json", "as_json", is_flag=True, help="Output results as JSON")
-def scan(host, inventory, group, user, key, password, port, accept_new, as_json):
-    """Scan remote servers for security vulnerabilities and suspicious activity."""
-    if bool(host) == bool(inventory):
-        raise click.UsageError("use exactly one of --host or --inventory")
-    if group and not inventory:
+def scan(host, inventory, group, user, key, password, port, accept_new, local, as_json):
+    """Scan servers for security vulnerabilities and suspicious activity."""
+    if local:
+        ssh_options = host or inventory or group or key or password or accept_new
+        if ssh_options or user != "root" or port != 22:
+            raise click.UsageError("--local scans this machine and does not take SSH options")
+        servers = [{"host": "localhost", "local": True}]
+    elif bool(host) == bool(inventory):
+        raise click.UsageError("use exactly one of --host, --inventory, or --local")
+    elif group and not inventory:
         raise click.UsageError("--group needs --inventory")
-
-    if inventory:
+    elif inventory:
         try:
             servers = load_inventory(inventory, group)
         except InventoryError as e:

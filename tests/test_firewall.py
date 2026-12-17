@@ -3,6 +3,7 @@ from serverscout.checks.firewall import Firewall
 HEADER = "num  target     prot opt source               destination\n"
 ALLOW_SSH = "1    ACCEPT     tcp  --  0.0.0.0/0            0.0.0.0/0            tcp dpt:22\n"
 IPT = "iptables -L"
+IP6 = "ip6tables -L"
 NFT = "nft list"
 
 IPT_POLICY_DROP = "Chain INPUT (policy DROP)\n" + HEADER + ALLOW_SSH
@@ -83,9 +84,53 @@ def test_nft_without_input_chain_is_warn(fake_conn):
     assert fw(fake_conn, **{NFT: NFT_NO_INPUT})[0][0] == "warn"
 
 
-def test_iptables_wins_over_nft(fake_conn):
+def test_nft_input_is_not_hidden_by_iptables(fake_conn):
     findings = fw(fake_conn, **{IPT: IPT_POLICY_DROP, NFT: NFT_OPEN})
-    assert len([f for f in findings if "nftables" in f[1]]) == 0
+    assert ("ok", "iptables INPUT policy is DROP") in findings
+    assert (
+        "warn",
+        "nftables input chain policy is accept and there is no catch-all drop",
+    ) in findings
+
+
+def test_nat_only_nft_is_quiet_when_iptables_filters(fake_conn):
+    findings = fw(fake_conn, **{IPT: IPT_POLICY_DROP, NFT: NFT_NO_INPUT})
+    assert not any("nftables" in msg for _, msg in findings)
+
+
+def test_ip6tables_open_policy_beside_closed_iptables(fake_conn):
+    findings = fw(fake_conn, **{IPT: IPT_POLICY_DROP, IP6: IPT_OPEN})
+    assert ("ok", "iptables INPUT policy is DROP") in findings
+    assert any("ip6tables INPUT policy is ACCEPT" in msg for _, msg in findings)
+
+
+def test_ip6tables_catch_all_without_opt_column(fake_conn):
+    rules = (
+        "Chain INPUT (policy ACCEPT)\n"
+        "num  target     prot opt source               destination\n"
+        "1    DROP       all      ::/0                 ::/0\n"
+    )
+    findings = fw(fake_conn, **{IP6: rules})
+    assert findings[0] == ("ok", "ip6tables INPUT ends with a catch-all DROP/REJECT rule")
+
+
+def test_missing_firewall_tools_are_not_reported_as_absent_rules(fake_conn):
+    conn = fake_conn({"id -u": "0"})
+    conn.missing_commands = {"iptables", "ip6tables", "nft", "systemctl"}
+    findings = Firewall(conn).check()
+    text = " ".join(msg for _, msg in findings)
+    assert "iptables, ip6tables and nft are not installed" in text
+    assert "systemctl is not installed" in text
+    assert "No firewall detected" not in text
+    assert "fail2ban is not running" not in text
+
+
+def test_one_firewall_tool_is_enough(fake_conn):
+    conn = fake_conn({IPT: IPT_POLICY_DROP})
+    conn.missing_commands = {"nft", "ip6tables"}
+    findings = Firewall(conn).check()
+    assert ("ok", "iptables INPUT policy is DROP") in findings
+    assert not any("not installed" in msg for _, msg in findings)
 
 
 def test_root_without_any_firewall_is_critical(fake_conn):

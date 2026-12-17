@@ -12,15 +12,19 @@ ROOT_LOGIN = ("critical", "Root login with password is allowed (permitrootlogin 
 EVIL_FILE = ("critical", "Executable file in /tmp: /tmp/evil.sh")
 
 
+def _key(sshd: dict) -> str:
+    return f"{sshd['host']}:{sshd['port']}"
+
+
 def test_scan_finds_planted_issues(sshd, known_hosts):
-    outcome = run_scan([{**sshd, "accept_new": True}], report=False)[sshd["host"]]
+    outcome = run_scan([{**sshd, "accept_new": True}], report=False)[_key(sshd)]
     assert outcome["status"] == "ok"
     assert ROOT_LOGIN in outcome["results"]["ssh_config"]
     assert EVIL_FILE in outcome["results"]["persistence"]
 
 
 def test_unknown_host_key_is_rejected_by_default(sshd, known_hosts):
-    outcome = run_scan([sshd], report=False)[sshd["host"]]
+    outcome = run_scan([sshd], report=False)[_key(sshd)]
     assert outcome["status"] == "error"
     assert not known_hosts.exists()
 
@@ -30,7 +34,7 @@ def test_cli_json_and_exit_code(sshd, known_hosts):
     result = CliRunner().invoke(scan, [*args, "--accept-new", "--json"])
     assert result.exit_code == 1
     data = json.loads(result.stdout)
-    assert data[sshd["host"]]["status"] == "ok"
+    assert data[_key(sshd)]["status"] == "ok"
 
 
 def test_cli_inventory(sshd, known_hosts, tmp_path):
@@ -50,4 +54,4 @@ groups = ["lab"]
     )
     result = CliRunner().invoke(scan, ["--inventory", str(inventory), "--group", "lab", "--json"])
     assert result.exit_code == 1
-    assert json.loads(result.stdout)[sshd["host"]]["status"] == "ok"
+    assert json.loads(result.stdout)[_key(sshd)]["status"] == "ok"

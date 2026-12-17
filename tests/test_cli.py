@@ -8,6 +8,7 @@ def test_help():
     result = CliRunner().invoke(scan, ["--help"])
     assert result.exit_code == 0
     assert "--host" in result.output
+    assert "--local" in result.output
 
 
 def test_connection_error_exits_2(monkeypatch):
@@ -35,6 +36,30 @@ def test_exit_code_from_findings(monkeypatch, findings, code):
     monkeypatch.setattr(cli, "run_scan", lambda servers, report: {"h": outcome})
     result = CliRunner().invoke(scan, ["--host", "h", "--json"])
     assert result.exit_code == code
+
+
+def test_local_rejects_ssh_options():
+    result = CliRunner().invoke(scan, ["--local", "--host", "h"])
+    assert result.exit_code == 2
+    assert "does not take SSH options" in result.output
+
+
+def test_local_json(monkeypatch):
+    from serverscout import cli
+
+    seen = {}
+
+    def fake(servers, report):
+        seen["servers"] = servers
+        seen["report"] = report
+        return {"localhost": {"status": "ok", "results": {"ports": [("ok", "fine")]}}}
+
+    monkeypatch.setattr(cli, "run_scan", fake)
+    result = CliRunner().invoke(scan, ["--local", "--json"])
+    assert result.exit_code == 0
+    assert seen["servers"] == [{"host": "localhost", "local": True}]
+    assert seen["report"] is False
+    assert '"localhost"' in result.output
 
 
 def test_needs_host_or_inventory():

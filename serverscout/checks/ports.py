@@ -1,3 +1,7 @@
+import ipaddress
+
+from ..remote_commands import absent
+
 SHOULD_NOT_BE_OPEN = {
     5432: "PostgreSQL",
     3306: "MySQL",
@@ -47,6 +51,21 @@ def parse_listener(addr: str) -> tuple[str, int] | None:
     return host, port_num
 
 
+def is_internet_exposed(host: str) -> bool:
+    """True for a wildcard bind or a globally routable address.
+
+    Loopback, link-local, private, and shared (CGNAT, documentation)
+    addresses are not treated as internet exposure.
+    """
+    if host in WILDCARD_HOSTS:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_global
+
+
 class Ports:
     def __init__(self, conn):
         self.conn = conn
@@ -62,11 +81,13 @@ class Ports:
             if listener is None:
                 continue
             host, port = listener
-            if host in WILDCARD_HOSTS:
+            if is_internet_exposed(host):
                 (tcp if "tcp" in parts[0] else udp).append(port)
         return sorted(set(tcp)), sorted(set(udp))
 
     def check_vulnerable_ports(self):
+        if absent(self.conn, "ss"):
+            return [("warn", "ss is not installed; open ports were not checked")]
         tcp, udp = self.get_open_ports()
         vuln_tcp = {p: SHOULD_NOT_BE_OPEN[p] for p in tcp if p in SHOULD_NOT_BE_OPEN}
         vuln_udp = {p: SHOULD_NOT_BE_OPEN[p] for p in udp if p in SHOULD_NOT_BE_OPEN}

@@ -16,6 +16,35 @@ SECTION_NAMES = {
     "persistence": "Malware / Persistence",
 }
 
+VERDICTS = {
+    "clean": "[bold green]All clean[/bold green]",
+    "minor": "[bold yellow]Minor issues found[/bold yellow]",
+    "attention": "[bold red]Needs attention[/bold red]",
+    "critical": "[bold red on white]CRITICAL[/bold red on white]",
+}
+
+
+def score_findings(results: dict) -> tuple[int, str]:
+    """Return ``(score, verdict)`` for one host.
+
+    Verdict is ``clean``, ``minor``, ``attention``, or ``critical``.
+    One critical scores 3. Warnings alone stay minor up to that score;
+    a critical finding is never minor.
+    """
+    total = 0
+    saw_critical = False
+    for findings in results.values():
+        for severity, _msg in findings:
+            total += SCORES[severity]
+            saw_critical = saw_critical or severity == "critical"
+    if total == 0:
+        return total, "clean"
+    if not saw_critical and total <= 3:
+        return total, "minor"
+    if total <= 8:
+        return total, "attention"
+    return total, "critical"
+
 
 class Reporter:
     def __init__(self, host: str, results: dict):
@@ -24,8 +53,6 @@ class Reporter:
 
     def render(self):
         console.print(f"\n[bold]serverscout report — {self.host}[/bold]\n")
-
-        total_score = 0
 
         for section, findings in self.results.items():
             table = Table(
@@ -44,17 +71,8 @@ class Reporter:
                     Text(icon, style=f"bold {color}"),
                     Text(msg, style=color if severity != "ok" else "default"),
                 )
-                total_score += SCORES[severity]
 
             console.print(table)
 
-        if total_score == 0:
-            verdict = "[bold green]All clean[/bold green]"
-        elif total_score <= 3:
-            verdict = "[bold yellow]Minor issues found[/bold yellow]"
-        elif total_score <= 8:
-            verdict = "[bold red]Needs attention[/bold red]"
-        else:
-            verdict = "[bold red on white]CRITICAL[/bold red on white]"
-
-        console.print(f"Total score: {total_score} — {verdict}\n")
+        total_score, kind = score_findings(self.results)
+        console.print(f"Total score: {total_score} — {VERDICTS[kind]}\n")

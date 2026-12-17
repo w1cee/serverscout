@@ -58,6 +58,12 @@ def test_no_key_passes_none(fake_client):
     assert fake_client.kwargs["key_filename"] is None
 
 
+def test_connect_sets_tcp_and_banner_timeout(fake_client):
+    connector.Connector("1.2.3.4").connect()
+    assert fake_client.kwargs["timeout"] == connector.CONNECT_TIMEOUT
+    assert fake_client.kwargs["banner_timeout"] == connector.CONNECT_TIMEOUT
+
+
 class FakeStream:
     def __init__(self, data: bytes, status: int = 0):
         self.data = data

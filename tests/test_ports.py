@@ -58,7 +58,18 @@ def test_wildcard_listeners_are_exposed(fake_conn, addr):
     assert ("critical", "TCP 5432 (PostgreSQL) is exposed to the internet") in findings
 
 
-@pytest.mark.parametrize("addr", ["[::1]:5432", "127.0.0.1:5432", "10.0.0.5:5432"])
+@pytest.mark.parametrize(
+    "addr",
+    [
+        "[::1]:5432",
+        "127.0.0.1:5432",
+        "10.0.0.5:5432",
+        "172.16.5.5:5432",
+        "192.168.1.9:5432",
+        "[fd00::1]:5432",
+        "[fe80::1]:5432",
+    ],
+)
 def test_specific_addresses_are_not_exposed(fake_conn, addr):
     findings = Ports(fake_conn({"ss -tlnpu": ss_listen(addr)})).check_vulnerable_ports()
     assert findings == [("ok", "No dangerous open ports detected")]
@@ -74,6 +85,19 @@ def test_ipv6_udp_listener(fake_conn):
     ss = ss_listen("[::]:111", proto="udp")
     findings = Ports(fake_conn({"ss -tlnpu": ss})).check_vulnerable_ports()
     assert ("critical", "UDP 111 (RPC) is exposed to the internet") in findings
+
+
+@pytest.mark.parametrize("addr", ["1.2.3.4:5432", "[2001:4860:4860::8888]:5432"])
+def test_public_address_is_exposed(fake_conn, addr):
+    findings = Ports(fake_conn({"ss -tlnpu": ss_listen(addr)})).check_vulnerable_ports()
+    assert ("critical", "TCP 5432 (PostgreSQL) is exposed to the internet") in findings
+
+
+def test_missing_ss_is_not_a_clean_result(fake_conn):
+    conn = fake_conn()
+    conn.missing_commands = {"ss"}
+    findings = Ports(conn).check_vulnerable_ports()
+    assert findings == [("warn", "ss is not installed; open ports were not checked")]
 
 
 def test_malformed_address_does_not_crash(fake_conn):
